@@ -39,12 +39,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Read session from localStorage on mount
     const storedToken = localStorage.getItem("token");
     if (storedToken) {
-      setToken(storedToken);
-      setIsAuthenticated(true);
       // Fetch user profile info
       authApi.getCurrentUser()
         .then((res) => {
+          if (res.data.role !== "admin") {
+            localStorage.removeItem("token");
+            return;
+          }
+
+          setToken(storedToken);
           setUser(res.data);
+          setIsAuthenticated(true);
         })
         .catch((err) => {
           console.error("Session verification failed:", err);
@@ -68,11 +73,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await authApi.login(email, password);
       const data = res.data;
+      if (data.user.role !== "admin") {
+        setError("Only administrators can sign in to this portal.");
+        return false;
+      }
+
       localStorage.setItem("token", data.token);
       setToken(data.token);
       setUser(data.user);
       setIsAuthenticated(true);
-      setIsLoading(false);
       return true;
     } catch (err: any) {
       console.error("Login failed:", err);
@@ -104,8 +113,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       setError(message);
-      setIsLoading(false);
       return false;
+    } finally {
+      setIsLoading(false);
     }
   };
 

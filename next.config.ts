@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  rewrites() {
+    if (process.env.EXHIBITION_MAINTENANCE === "false") return [];
+
+    return {
+      beforeFiles: [
+        { source: "/", destination: "/maintenance" },
+        { source: "/projects/:path*", destination: "/maintenance" },
+        { source: "/programs/:path*", destination: "/maintenance" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   images: {
     remotePatterns: [
       {
