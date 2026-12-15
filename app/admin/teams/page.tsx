@@ -1,20 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { apiErrorMessage } from "@/lib/api/error";
+import React, { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users,
-  Plus,
   Trash2,
   FolderKanban,
   Loader2,
   AlertCircle,
   X,
   Layers,
-  Sparkles,
   Edit2
 } from "lucide-react";
-import { getAllTeams, createTeam, updateTeam, deleteTeam, type Team } from "@/lib/api/team.api";
+import { getAllTeams, createTeam, updateTeam, deleteTeam, type Team, type TeamMember } from "@/lib/api/team.api";
+import { getAllMentees } from "@/lib/api/mentee.api";
 import { getAllBatches, getActiveBatch, type Batch } from "@/lib/api/batch.api";
 import { getAllProjects, type Project } from "@/lib/api/project.api";
 import {
@@ -56,17 +56,32 @@ export default function AdminTeams() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  const fetchTeams = async () => {
+  const fetchTeams = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await getAllTeams(selectedBatch || undefined);
-      setTeams(res.data || []);
-    } catch (err: any) {
-      console.error(err);
-      setError(`Failed to retrieve teams: ${err.response?.data?.message || err.message}`);
+      const [{ data: teamList }, roster] = await Promise.all([
+        getAllTeams(selectedBatch ?? undefined),
+        getAllMentees().then(({ data }) => data).catch(() => null),
+      ]);
+      if (signal?.aborted) return;
+
+      const membersByTeam = new Map<number, TeamMember[]>();
+      for (const member of roster ?? []) {
+        if (member.team_id === null) continue;
+        const members = membersByTeam.get(member.team_id);
+        if (members) members.push(member);
+        else membersByTeam.set(member.team_id, [member]);
+      }
+      setTeams(teamList.map((team) => ({
+        ...team,
+        members: membersByTeam.get(team.id) ?? team.members ?? (roster ? [] : undefined),
+      })));
+    } catch (err) {
+      if (!signal?.aborted) setError(apiErrorMessage(err, "Failed to retrieve teams."));
     }
-  };
+  }, [selectedBatch]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchData = async () => {
       try {
         const [batchesRes, projectsRes] = await Promise.all([
@@ -74,11 +89,13 @@ export default function AdminTeams() {
           getAllProjects(),
         ]);
 
+        if (controller.signal.aborted) return;
         setBatches(batchesRes.data || []);
         setProjects(projectsRes.data || []);
 
         try {
           const activeRes = await getActiveBatch();
+          if (controller.signal.aborted) return;
           setActiveBatch(activeRes.data);
           if (!selectedBatch) {
             setNewTeamBatch(String(activeRes.data.batch_number));
@@ -87,16 +104,16 @@ export default function AdminTeams() {
           // No active batch
         }
 
-        await fetchTeams();
-      } catch (err: any) {
-        console.error(err);
-        setError(`Failed to load initial data: ${err.response?.data?.message || err.message}`);
+        await fetchTeams(controller.signal);
+      } catch (err) {
+        if (!controller.signal.aborted) setError(apiErrorMessage(err, "Failed to load initial data."));
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
     fetchData();
-  }, [selectedBatch]);
+    return () => controller.abort();
+  }, [fetchTeams, selectedBatch]);
 
   const handleCreateTeam = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,8 +138,8 @@ export default function AdminTeams() {
       setEditingId(null);
       setShowAddForm(false);
       await fetchTeams();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to save team.");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to save team."));
     } finally {
       setIsSaving(false);
     }
@@ -158,8 +175,8 @@ export default function AdminTeams() {
     try {
       await deleteTeam(id);
       await fetchTeams();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to delete team.");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to delete team."));
     } finally {
       setActionLoading(null);
     }
@@ -378,7 +395,7 @@ export default function AdminTeams() {
 
                   {/* Members roster preview */}
                   <div className="mt-4">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-2">Members ({team.members?.length || 0}):</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-2">Anggota ({team.members?.length || (team.member_count ?? (team.members ? 0 : "—"))})</span>
                     {team.members && team.members.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {team.members.map((m) => (
@@ -392,7 +409,11 @@ export default function AdminTeams() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[10px] text-muted-foreground italic">No student members registered.</p>
+                      <p className="text-[10px] text-muted-foreground italic">
+                        {team.member_count === 0 || (team.members && !team.member_count)
+                          ? "Belum ada anggota tim."
+                          : "Daftar anggota belum bisa dimuat."}
+                      </p>
                     )}
                   </div>
                 </div>

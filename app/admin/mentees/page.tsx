@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion"; // Wait, do not use react-redux, import from framer-motion!
+import { apiErrorMessage } from "@/lib/api/error";
+import React, { useCallback, useEffect, useState } from "react";
+import { linkedinUrl } from "@/lib/media";
 import {
-  Users,
-  Plus,
   Trash2,
   Edit2,
   Linkedin,
@@ -13,8 +12,6 @@ import {
   X,
   Search,
   Filter,
-  CheckCircle,
-  GraduationCap
 } from "lucide-react";
 import {
   Select,
@@ -56,7 +53,6 @@ export default function AdminMentees() {
 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [menteeToDelete, setMenteeToDelete] = useState<number | null>(null);
-  const [activeBatch, setActiveBatch] = useState<Batch | null>(null);
 
   // Filters
   const [selectedBatch, setSelectedBatch] = useState<number | null>(null);
@@ -78,7 +74,7 @@ export default function AdminMentees() {
   const [formIsScrumMaster, setFormIsScrumMaster] = useState(false);
   const [formLinkedin, setFormLinkedin] = useState("");
 
-  const fetchMenteesAndTeams = async () => {
+  const fetchMenteesAndTeams = useCallback(async () => {
     try {
       const [menteesRes, teamsRes] = await Promise.all([
         getAllMentees(selectedBatch ? { batch: selectedBatch } : undefined),
@@ -86,11 +82,11 @@ export default function AdminMentees() {
       ]);
       setMentees(menteesRes.data || []);
       setTeams(teamsRes.data || []);
-    } catch (err: any) {
-      console.error(err);
-      setError(`Failed to retrieve students roster: ${err.response?.data?.message || err.message}`);
+    } catch (err) {
+
+      setError(apiErrorMessage(err, "Failed to retrieve students roster."));
     }
-  };
+  }, [selectedBatch]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -100,7 +96,6 @@ export default function AdminMentees() {
 
         try {
           const activeRes = await getActiveBatch();
-          setActiveBatch(activeRes.data);
           if (!selectedBatch) {
             setFormBatch(String(activeRes.data.batch_number));
           }
@@ -109,15 +104,15 @@ export default function AdminMentees() {
         }
 
         await fetchMenteesAndTeams();
-      } catch (err: any) {
-        console.error(err);
-        setError(`Failed to load initial mentees database: ${err.response?.data?.message || err.message}`);
+      } catch (err) {
+
+        setError(apiErrorMessage(err, "Failed to load initial mentees database."));
       } finally {
         setIsLoading(false);
       }
     };
     fetchData();
-  }, [selectedBatch]);
+  }, [fetchMenteesAndTeams, selectedBatch]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,8 +139,8 @@ export default function AdminMentees() {
       // Reset
       resetForm();
       await fetchMenteesAndTeams();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to save student profile.");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to save student profile."));
     } finally {
       setIsSaving(false);
     }
@@ -190,8 +185,8 @@ export default function AdminMentees() {
     try {
       await deleteMentee(id);
       await fetchMenteesAndTeams();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to delete student.");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to delete student."));
     } finally {
       setActionLoading(null);
     }
@@ -466,9 +461,10 @@ export default function AdminMentees() {
                   {/* Actions */}
                   <td className="p-4 pr-6 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      {mentee.linkedin_url && (
+                      {linkedinUrl(mentee.linkedin_url) && (
                         <a
-                          href={mentee.linkedin_url}
+                          href={linkedinUrl(mentee.linkedin_url)}
+                          aria-label={"LinkedIn " + mentee.name}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="p-2 rounded-xl bg-secondary/40 border border-border/50 text-muted-foreground hover:text-[#0a66c2] transition-colors apple-press"

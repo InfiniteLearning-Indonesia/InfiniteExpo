@@ -23,6 +23,7 @@
 # misc
 .DS_Store
 *.pem
+/.maintenance.local*
 
 # debug
 npm-debug.log*

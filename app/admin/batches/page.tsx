@@ -1,18 +1,14 @@
 "use client";
 
+import { apiErrorMessage } from "@/lib/api/error";
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Layers,
-  Plus,
   Trash2,
-  CheckCircle,
-  XCircle,
   Loader2,
   AlertCircle,
   X,
   Calendar,
-  Eye,
   Edit2
 } from "lucide-react";
 import {
@@ -55,14 +51,17 @@ export default function AdminBatches() {
     try {
       const res = await getAllBatches();
       setBatches(res.data || []);
-    } catch (err: any) {
-      console.error(err);
-      setError(`Failed to retrieve cohorts: ${err.response?.data?.message || err.message}`);
+    } catch (err) {
+
+      setError(apiErrorMessage(err, "Failed to retrieve cohorts."));
     }
   };
 
   useEffect(() => {
-    fetchBatches().finally(() => setIsLoading(false));
+    getAllBatches()
+      .then(({ data }) => setBatches(data || []))
+      .catch((error: unknown) => setError(apiErrorMessage(error, "Failed to retrieve batches.")))
+      .finally(() => setIsLoading(false));
   }, []);
 
   const handleCreateBatch = async (e: React.FormEvent) => {
@@ -91,8 +90,8 @@ export default function AdminBatches() {
       setEditingId(null);
       setShowAddForm(false);
       await fetchBatches();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to save cohort batch.");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to save cohort batch."));
     } finally {
       setIsSaving(false);
     }
@@ -121,8 +120,8 @@ export default function AdminBatches() {
     try {
       await activateBatch(id);
       await fetchBatches();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to activate batch.");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to activate batch."));
     } finally {
       setActionLoading(null);
     }
@@ -143,8 +142,8 @@ export default function AdminBatches() {
     try {
       await deleteBatch(id);
       await fetchBatches();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to delete batch.");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to delete batch."));
     } finally {
       setActionLoading(null);
     }
@@ -347,7 +346,7 @@ export default function AdminBatches() {
               {batches.length === 0 && (
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-muted-foreground italic">
-                    No batches listed. Click "Create Batch" to start tracking student groups.
+                    Belum ada batch. Pilih Create Batch untuk menambahkan batch.
                   </td>
                 </tr>
               )}

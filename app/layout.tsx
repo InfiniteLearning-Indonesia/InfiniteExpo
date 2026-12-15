@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import "./exhibition.css";
 import { ThemeProvider } from "@/components/theme-provider";
-import { AuthProvider } from "@/lib/context/AuthContext";
+import { siteUrl } from "@/lib/exhibition";
 
 const inter = Inter({
   variable: "--font-sans",
@@ -10,10 +11,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "InfiniteExpo - Infinite Learning Capstone Exhibition",
-  description: "Discover innovative capstone projects built by talented mentees from Infinite Learning Indonesia. Where ideas come to life.",
+  metadataBase: new URL(siteUrl),
+  title: { default: "InfiniteExpo — Pameran Capstone", template: "%s | InfiniteExpo" },
+  description: "Jelajahi karya capstone Infinite Learning Indonesia, dari game dan aplikasi hingga eksperimen AI.",
   keywords: ["Infinite Learning", "Exhibition", "Capstone Project", "Web Development", "AI", "Mobile Dev", "Game Dev"],
   authors: [{ name: "Infinite Learning Indonesia" }],
+  icons: { icon: "/favicon.ico", apple: "/image.png" },
+  openGraph: { siteName: "InfiniteExpo", locale: "id_ID", type: "website" },
+  robots: process.env.VERCEL_ENV === "preview" ? { index: false, follow: false } : undefined,
 };
 
 export default function RootLayout({
@@ -23,16 +28,13 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`${inter.variable} h-full antialiased`}
+      lang="id"
+      className={`${inter.variable} dark h-full antialiased`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-300">
-        <ThemeProvider>
-          <AuthProvider>
-            {children}
-          </AuthProvider>
-        </ThemeProvider>
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

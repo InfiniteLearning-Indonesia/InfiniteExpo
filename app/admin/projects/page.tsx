@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { apiErrorMessage } from "@/lib/api/error";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { ProjectCover } from "@/components/ExhibitionCards";
+import { mediaUrl, webUrl } from "@/lib/media";
 import {
   FolderKanban,
   Plus,
@@ -62,22 +65,21 @@ export default function AdminProjects() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<number | null>(null);
 
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     try {
       const projectsRes = selectedBatch
         ? await getAllProjects(selectedBatch)
         : await getProjectsByActiveBatch();
       setProjects(projectsRes.data || []);
-    } catch (err: any) {
-      console.error(err);
+    } catch {
       try {
         const res = await getAllProjects();
         setProjects(res.data || []);
-      } catch (innerErr: any) {
-        setError(`Failed to load projects: ${innerErr.response?.data?.message || innerErr.message}`);
+      } catch (innerErr) {
+        setError(apiErrorMessage(innerErr, "Failed to load projects."));
       }
     }
-  };
+  }, [selectedBatch]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -93,15 +95,15 @@ export default function AdminProjects() {
         }
 
         await fetchProjects();
-      } catch (err: any) {
-        console.error(err);
-        setError(`Failed to load project database: ${err.response?.data?.message || err.message}`);
+      } catch (err) {
+
+        setError(apiErrorMessage(err, "Failed to load project database."));
       } finally {
         setIsLoading(false);
       }
     };
     fetchData();
-  }, [selectedBatch]);
+  }, [fetchProjects]);
 
   const handlePublish = async (id: number, currentStatus: boolean) => {
     setActionLoading(id);
@@ -109,21 +111,22 @@ export default function AdminProjects() {
       await publishProject(id, !currentStatus);
       await fetchProjects();
     } catch (err) {
-      console.error(err);
-      setError("Failed to change publish status");
+
+      setError(apiErrorMessage(err, "Status publikasi gagal diubah."));
     } finally {
       setActionLoading(null);
     }
   };
 
-  const handleBestProduct = async (id: number, currentStatus: boolean) => {
+  const handleBestProduct = async (id: number, enabled: boolean) => {
+    setError(null);
     setActionLoading(id);
     try {
-      await setBestProduct(id, !currentStatus);
+      await setBestProduct(id, enabled);
       await fetchProjects();
     } catch (err) {
-      console.error(err);
-      setError("Failed to change best product status");
+
+      setError(apiErrorMessage(err, "Best Project gagal diperbarui."));
     } finally {
       setActionLoading(null);
     }
@@ -144,8 +147,8 @@ export default function AdminProjects() {
     try {
       await deleteProject(id);
       await fetchProjects();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to delete project");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to delete project"));
     } finally {
       setActionLoading(null);
     }
@@ -261,7 +264,9 @@ export default function AdminProjects() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProjects.map((project) => (
+          {filteredProjects.map((project) => {
+            const demoUrl = webUrl(getPrimaryDemoUrl(project.frontend_demo));
+            return (
             <motion.div key={project.id} whileHover={{ y: -2 }}>
               <div
                 className={`glass rounded-3xl overflow-hidden h-full flex flex-col hover:border-[#8A3DFF]/30 transition-all duration-300 ${
@@ -270,28 +275,14 @@ export default function AdminProjects() {
               >
                 {/* Image */}
                 <div className="relative h-40 bg-secondary/50">
-                  {project.thumbnail ? (
-                    <img
-                      src={
-                        project.thumbnail.startsWith("http")
-                          ? project.thumbnail
-                          : `${process.env.NEXT_PUBLIC_API_URL || "https://api-exhibition.infinitelearningstudent.id"}${project.thumbnail}`
-                      }
-                      alt={project.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <FolderKanban className="w-10 h-10 text-muted-foreground/30" />
-                    </div>
-                  )}
+                  <ProjectCover src={mediaUrl(project.thumbnail)} title={project.title} sizes="(max-width: 760px) 90vw, 30vw" />
 
                   {/* Badges Overlay */}
                   <div className="absolute top-3 left-3 flex gap-2">
                     {project.is_best_product && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-yellow-500 text-black border-0">
                         <Star className="w-2.5 h-2.5 fill-current" />
-                        Best
+                        Best Project
                       </span>
                     )}
                     {!project.is_published && (
@@ -333,8 +324,7 @@ export default function AdminProjects() {
                     </div>
                   </div>
 
-                  {/* Action items Row */}
-                  <div className="pt-4 border-t border-border/40 flex items-center gap-2">
+                  <div className="pt-4 border-t border-border/40 flex flex-wrap items-center gap-2">
                     {/* Publish */}
                     <button
                       onClick={() => handlePublish(project.id, project.is_published)}
@@ -357,7 +347,7 @@ export default function AdminProjects() {
 
                     {/* Best */}
                     <button
-                      onClick={() => handleBestProduct(project.id, !!project.is_best_product)}
+                      onClick={() => handleBestProduct(project.id, !project.is_best_product)}
                       disabled={actionLoading === project.id}
                       className={`p-2 rounded-xl transition-colors ${
                         project.is_best_product
@@ -370,9 +360,10 @@ export default function AdminProjects() {
                     </button>
 
                     {/* External Link */}
-                    {getPrimaryDemoUrl(project.frontend_demo) && (
+                    {demoUrl && (
                       <a
-                        href={getPrimaryDemoUrl(project.frontend_demo)}
+                        href={demoUrl.href}
+                        aria-label={"Buka demo " + project.title}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-2 rounded-xl bg-secondary/40 border border-border/50 text-muted-foreground hover:text-foreground transition-all apple-press"
@@ -383,11 +374,13 @@ export default function AdminProjects() {
 
                     <div className="flex-grow" />
 
+                    <Link href={"/admin/projects/" + project.id + "/preview"} className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-border/50 bg-secondary/40 p-2 text-[10px] leading-none font-semibold text-foreground/80 transition-colors hover:text-foreground apple-press" aria-label={"Preview " + project.title}>
+                      <Eye className="size-3.5 shrink-0" /> Preview
+                    </Link>
+
                     {/* Edit */}
-                    <Link href={`/admin/projects/${project.id}/edit`}>
-                      <button className="p-2 rounded-xl bg-secondary/40 border border-border/50 text-muted-foreground hover:text-[#8A3DFF] hover:border-[#8A3DFF]/30 transition-all apple-press">
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
+                    <Link href={`/admin/projects/${project.id}/edit`} aria-label={"Edit " + project.title} className="p-2 rounded-xl bg-secondary/40 border border-border/50 text-muted-foreground hover:text-[#8A3DFF] hover:border-[#8A3DFF]/30 transition-all apple-press">
+                      <Edit2 className="w-3.5 h-3.5" />
                     </Link>
 
                     {/* Delete */}
@@ -402,7 +395,8 @@ export default function AdminProjects() {
                 </div>
               </div>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
       )}
 

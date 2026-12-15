@@ -89,6 +89,52 @@
   line-height: 1.6;
 }
 
+.countdown {
+  margin-block-start: clamp(1.25rem, 3vw, 2rem);
+}
+
+.countdown h2 {
+  margin: 0 0 .3rem;
+  font-size: .98rem;
+  font-weight: 650;
+}
+
+.countdown time,
+.countdownEnded {
+  color: var(--muted);
+  font-size: .83rem;
+}
+
+.countdownUnits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(.3rem, 1vw, .65rem);
+  max-width: 24rem;
+  margin: .7rem 0 .55rem;
+}
+
+.countdownUnits div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: .2rem;
+  padding: .55rem .2rem;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  text-align: center;
+}
+
+.countdownUnits dd {
+  font-size: clamp(1.25rem, 4vw, 2rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.countdownUnits dt {
+  color: var(--muted);
+  font-size: .7rem;
+}
+
 .artwork {
   position: relative;
   display: grid;

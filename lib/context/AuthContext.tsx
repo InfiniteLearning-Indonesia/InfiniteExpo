@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { isAxiosError } from "axios";
 import * as authApi from "../api/auth.api";
 
 export interface User {
@@ -26,124 +27,61 @@ type AuthContextType = {
   clearError: () => void;
 };
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [session, setSession] = useState<LoginResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Read session from localStorage on mount
-    const storedToken = localStorage.getItem("token");
-    if (storedToken) {
-      // Fetch user profile info
-      authApi.getCurrentUser()
-        .then((res) => {
-          if (res.data.role !== "admin") {
-            localStorage.removeItem("token");
-            return;
-          }
-
-          setToken(storedToken);
-          setUser(res.data);
-          setIsAuthenticated(true);
-        })
-        .catch((err) => {
-          console.error("Session verification failed:", err);
-          // Token expired or invalid
-          localStorage.removeItem("token");
-          setToken(null);
-          setIsAuthenticated(false);
-          setUser(null);
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
-    } else {
-      setIsLoading(false);
-    }
+    let active = true;
+    const token = localStorage.getItem("token");
+    const verification = token ? authApi.getCurrentUser().then(({ data }) => data) : Promise.resolve(null);
+    verification.then((user) => {
+      if (!active) return;
+      if (token && user?.role === "admin") setSession({ token, user });
+      else localStorage.removeItem("token");
+    }).catch(() => {
+      if (active) localStorage.removeItem("token");
+    }).finally(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => { active = false; };
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  async function login(email: string, password: string) {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await authApi.login(email, password);
-      const data = res.data;
+      const { data } = await authApi.login(email, password);
       if (data.user.role !== "admin") {
-        setError("Only administrators can sign in to this portal.");
+        setError("Portal ini khusus admin.");
         return false;
       }
-
       localStorage.setItem("token", data.token);
-      setToken(data.token);
-      setUser(data.user);
-      setIsAuthenticated(true);
+      setSession(data);
       return true;
-    } catch (err: any) {
-      console.error("Login failed:", err);
-      let message = "Login failed. Please check your credentials and try again.";
-      const isDev = process.env.NODE_ENV !== "production";
-
-      if (!err.response) {
-        // Backend is down / Network Error
-        message = isDev
-          ? "Unable to connect to the backend server."
-          : "Server is temporarily unreachable. Please check your internet connection or try again later.";
-      } else if (err.response.status === 500) {
-        // Internal Server Error (e.g. database offline)
-        const errMsg = err.response.data?.message || "";
-        const isDbError = errMsg.includes("ECONNREFUSED") || errMsg.includes("database") || errMsg.includes("mysql") || errMsg.includes("connection");
-        if (isDbError) {
-          message = isDev
-            ? `Database connection error: Please make sure MySQL is running (XAMPP).`
-            : "A database error occurred on the server. Please try again later.";
-        } else {
-          message = isDev
-            ? `Server error: ${errMsg}`
-            : "An unexpected server error occurred. Please try again later.";
-        }
-      } else if (err.response.status === 401 || err.response.status === 400) {
-        message = err.response.data?.message || "Invalid email or password. Please try again.";
-      } else if (err.response.data?.message) {
-        message = err.response.data.message;
-      }
-
-      setError(message);
+    } catch (error) {
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      setError(status === 400 || status === 401 ? "Email atau kata sandi salah." : "Layanan masuk belum bisa dihubungi. Coba lagi.");
       return false;
     } finally {
       setIsLoading(false);
     }
-  };
+  }
 
-  const logout = () => {
+  function logout() {
     localStorage.removeItem("token");
-    setToken(null);
-    setUser(null);
-    setIsAuthenticated(false);
+    setSession(null);
     setError(null);
-  };
-
-  const clearError = useCallback(() => {
-    setError(null);
-  }, []);
+  }
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAuthenticated,
-        isLoading,
-        error,
-        login,
-        logout,
-        clearError,
-      }}
-    >
+    <AuthContext.Provider value={{
+      user: session?.user ?? null, token: session?.token ?? null, isAuthenticated: !!session,
+      isLoading, error, login, logout, clearError: () => setError(null),
+    }}>
       {children}
     </AuthContext.Provider>
   );
@@ -151,8 +89,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 }

@@ -1,65 +1,39 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark";
+const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void; setTheme: (value: Theme) => void } | null>(null);
 
-type ThemeContextType = {
-  theme: Theme;
-  toggleTheme: () => void;
-  setTheme: (theme: Theme) => void;
-};
+function getTheme(): Theme {
+  return localStorage.getItem("theme") === "light" ? "light" : "dark";
+}
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+function subscribe(callback: () => void) {
+  window.addEventListener("expo-theme", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("expo-theme", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
-  const [mounted, setMounted] = useState(false);
-
+  const theme = useSyncExternalStore<Theme>(subscribe, getTheme, () => "dark");
   useEffect(() => {
-    // Read theme from localStorage or fallback to default 'dark'
-    const storedTheme = localStorage.getItem("theme") as Theme;
-    if (storedTheme === "light" || storedTheme === "dark") {
-      setThemeState(storedTheme);
-    } else {
-      setThemeState("dark"); // Default to dark as it matches V1 base
-    }
-    setMounted(true);
-  }, []);
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
 
-  useEffect(() => {
-    if (!mounted) return;
+  function setTheme(value: Theme) {
+    localStorage.setItem("theme", value);
+    window.dispatchEvent(new Event("expo-theme"));
+  }
 
-    const root = window.document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-    localStorage.setItem("theme", theme);
-  }, [theme, mounted]);
-
-  const toggleTheme = () => {
-    setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
-  };
-
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-  };
-
-  // Prevent flash of layout by returning a spacer or children directly.
-  // In SSR we assume 'dark' is default.
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={{ theme, setTheme, toggleTheme: () => setTheme(theme === "dark" ? "light" : "dark") }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
   const context = useContext(ThemeContext);
-  if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider");
-  }
+  if (!context) throw new Error("useTheme must be used within a ThemeProvider");
   return context;
 }

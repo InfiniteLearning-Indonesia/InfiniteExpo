@@ -66,8 +66,8 @@ export const parseDemoLinks = (demoStr?: string): ProjectDemoLinks | null => {
     if (trimmed.startsWith("{")) {
       return JSON.parse(trimmed);
     }
-  } catch (e) {
-    console.error("Failed to parse demo links JSON:", e);
+  } catch {
+    return null;
   }
   return null;
 };
@@ -79,8 +79,8 @@ export const parseRepoLinks = (repoStr?: string): ProjectRepoLinks | null => {
     if (trimmed.startsWith("{")) {
       return JSON.parse(trimmed);
     }
-  } catch (e) {
-    console.error("Failed to parse repo links JSON:", e);
+  } catch {
+    return null;
   }
   return null;
 };
@@ -120,7 +120,6 @@ export interface Project {
   showcase_video?: string;
   is_published: boolean;
   is_best_product?: boolean;
-  best_product_rank?: number | null;
   genre?: string;
   screenshots?: string;
   platforms?: string;
@@ -218,12 +217,10 @@ export const publishProject = async (id: number, is_published: boolean) => {
 
 export const setBestProduct = async (
   id: number,
-  is_best_product: boolean,
-  best_product_rank?: number
+  is_best_product: boolean
 ) => {
   const res = await api.patch(`/api/projects/${id}/best`, {
     is_best_product,
-    best_product_rank,
   });
   return { data: res.data as Project };
 };

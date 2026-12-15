@@ -1,5 +1,8 @@
 "use client";
 
+import { apiErrorMessage } from "@/lib/api/error";
+import { ProjectCover } from "@/components/ExhibitionCards";
+import { mediaUrl } from "@/lib/media";
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -146,10 +149,9 @@ export default function ProjectForm({ id }: { id?: string }) {
   const [newScreenshotFiles, setNewScreenshotFiles] = useState<File[]>([]);
   const [newScreenshotPreviews, setNewScreenshotPreviews] = useState<string[]>([]);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (batchList: Batch[]) => {
     try {
-      const batchesRes = await getAllBatches();
-      setBatches(batchesRes.data || []);
+      setBatches(batchList);
 
       try {
         const activeRes = await getActiveBatch();
@@ -189,8 +191,8 @@ export default function ProjectForm({ id }: { id?: string }) {
             if (Array.isArray(parsed)) {
               setExistingScreenshots(parsed);
             }
-          } catch (e) {
-            console.error("Failed to parse screenshots JSON:", e);
+          } catch {
+            setExistingScreenshots([]);
           }
         }
 
@@ -248,11 +250,7 @@ export default function ProjectForm({ id }: { id?: string }) {
         setSubFields(loadedSubFields);
 
         if (project.thumbnail) {
-          setThumbnailPreview(
-            project.thumbnail.startsWith("http")
-              ? project.thumbnail
-              : `${process.env.NEXT_PUBLIC_API_URL || "https://api-exhibition.infinitelearningstudent.id"}${project.thumbnail}`
-          );
+          setThumbnailPreview(mediaUrl(project.thumbnail) ?? null);
         }
 
         if (project.members) {
@@ -268,15 +266,17 @@ export default function ProjectForm({ id }: { id?: string }) {
         }
       }
     } catch (err) {
-      console.error(err);
-      setError("Failed to retrieve project details");
+      setError(apiErrorMessage(err, "Failed to retrieve project details."));
     } finally {
       setIsLoading(false);
     }
-  }, [id, isEditing]);
+  }, [id, isEditing, getActivePlatforms]);
 
   useEffect(() => {
-    fetchData();
+    getAllBatches().then(({ data }) => fetchData(data || [])).catch((error: unknown) => {
+      setError(apiErrorMessage(error, "Failed to retrieve batches."));
+      setIsLoading(false);
+    });
   }, [fetchData]);
 
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -416,9 +416,9 @@ export default function ProjectForm({ id }: { id?: string }) {
 
       router.push("/admin/projects");
       router.refresh();
-    } catch (err: any) {
-      console.error(err);
-      setError(err.response?.data?.message || "Failed to save project records.");
+    } catch (err) {
+
+      setError(apiErrorMessage(err, "Failed to save project records."));
     } finally {
       setIsSaving(false);
     }
@@ -605,7 +605,7 @@ export default function ProjectForm({ id }: { id?: string }) {
             {teamMembers.length === 0 ? (
               <div className="text-center py-10 border border-dashed border-border/50 rounded-3xl">
                 <Users className="w-10 h-10 text-muted-foreground/35 mx-auto mb-3" />
-                <p className="text-xs text-muted-foreground">Roster list is empty. Click "Add Member" to assign students.</p>
+                <p className="text-xs text-muted-foreground">Belum ada anggota tim. Pilih Add Member untuk menambahkan peserta.</p>
               </div>
             ) : (
               <div className="flex flex-col gap-4">
@@ -858,9 +858,9 @@ export default function ProjectForm({ id }: { id?: string }) {
           
           <div className="flex flex-col sm:flex-row gap-6 items-center">
             {/* Preview Box */}
-            <div className="w-48 h-32 rounded-2xl bg-secondary/30 border border-border/60 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="relative w-48 h-32 rounded-2xl bg-secondary/30 border border-border/60 overflow-hidden flex items-center justify-center shrink-0">
               {thumbnailPreview ? (
-                <img src={thumbnailPreview} alt="Preview" className="w-full h-full object-cover" />
+                <ProjectCover src={thumbnailPreview} title="Pratinjau poster proyek" sizes="192px" />
               ) : (
                 <ImageIcon className="w-10 h-10 text-muted-foreground/35" />
               )}
@@ -868,7 +868,7 @@ export default function ProjectForm({ id }: { id?: string }) {
 
             {/* Input Trigger */}
             <div className="flex-1 w-full">
-              <label className="block cursor-pointer">
+              <label className="block cursor-pointer rounded-2xl focus-within:ring-2 focus-within:ring-ring">
                 <div className="flex items-center gap-4 p-5 rounded-2xl border-2 border-dashed border-border/60 hover:border-[#8A3DFF]/60 transition-colors bg-secondary/10 hover:bg-secondary/20">
                   <Upload className="w-6 h-6 text-muted-foreground shrink-0" />
                   <div>
@@ -876,7 +876,7 @@ export default function ProjectForm({ id }: { id?: string }) {
                     <p className="text-[10px] text-muted-foreground mt-0.5">PNG or JPEG, maximum 2MB size limit.</p>
                   </div>
                 </div>
-                <input type="file" accept="image/*" onChange={handleThumbnailChange} className="hidden" />
+                <input type="file" accept="image/*" onChange={handleThumbnailChange} className="sr-only" />
               </label>
             </div>
           </div>
@@ -890,8 +890,8 @@ export default function ProjectForm({ id }: { id?: string }) {
               {/* Existing Screenshots */}
               {existingScreenshots.map((url, idx) => (
                 <div key={`existing-${idx}`} className="group relative aspect-video rounded-2xl border border-border/60 overflow-hidden bg-secondary/20">
-                  <img src={url.startsWith("http") ? url : `${process.env.NEXT_PUBLIC_API_URL || "https://api-exhibition.infinitelearningstudent.id"}${url}`} alt="Gameplay Screenshot" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <ProjectCover src={mediaUrl(url)} title={"Tangkapan layar " + (idx + 1)} sizes="20vw" />
+                  <div className="absolute inset-0 bg-black/40 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center">
                     <button
                       type="button"
                       onClick={() => setExistingScreenshots(existingScreenshots.filter((_, i) => i !== idx))}
@@ -906,8 +906,8 @@ export default function ProjectForm({ id }: { id?: string }) {
               {/* New Screenshots Previews */}
               {newScreenshotPreviews.map((preview, idx) => (
                 <div key={`new-${idx}`} className="group relative aspect-video rounded-2xl border border-border/60 overflow-hidden bg-secondary/20">
-                  <img src={preview} alt="Gameplay Screenshot Preview" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <ProjectCover src={preview} title={"Tangkapan layar baru " + (idx + 1)} sizes="20vw" />
+                  <div className="absolute inset-0 bg-black/40 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center">
                     <button
                       type="button"
                       onClick={() => {

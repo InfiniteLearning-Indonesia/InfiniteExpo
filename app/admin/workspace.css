@@ -1,0 +1,95 @@
+.expo-admin, .expo-login {
+  --expo-ease: cubic-bezier(.22, .7, .22, 1);
+  --expo-admin-line: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --expo-admin-surface: color-mix(in srgb, var(--secondary) 55%, var(--background));
+  --expo-admin-muted: color-mix(in srgb, var(--foreground) 68%, var(--background));
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.expo-admin { min-height: 100vh; min-width: 0; }
+.expo-admin-topbar {
+  position: sticky; z-index: 45; top: 0; min-height: 3.8rem; display: flex;
+  justify-content: space-between; align-items: center; gap: 1rem;
+  padding: .45rem clamp(.85rem, 2.45vw, 2rem);
+  background: color-mix(in srgb, var(--background) 90%, transparent);
+  border-bottom: 1px solid var(--expo-admin-line);
+  backdrop-filter: blur(18px);
+}
+.expo-admin-brand { display: inline-flex; align-items: center; gap: .55rem; font-size: 1.15rem; font-weight: 720; letter-spacing: -.05em; }
+.expo-admin-brand span { color: var(--expo-admin-muted); letter-spacing: normal; font-size: .7rem; font-weight: 550; padding: .2rem .35rem; background: var(--expo-admin-surface); border-radius: .35rem; }
+.expo-admin-tools { display: flex; gap: .4rem; align-items: center; }
+.expo-admin-tools :is(a, button) { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 2.75rem; min-height: 2.75rem; border-radius: 99px; padding-inline: .55rem; font-size: .82rem; cursor: pointer; }
+.expo-admin-tools :is(a, button):hover { background: var(--expo-admin-surface); }
+.expo-admin-grid { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); }
+.expo-admin-sidebar { position: sticky; top: 3.8rem; align-self: start; min-height: calc(100vh - 3.8rem); display: flex; flex-direction: column; gap: 1.5rem; justify-content: space-between; border-right: 1px solid var(--expo-admin-line); padding: 1.2rem .75rem; background: var(--expo-admin-surface); }
+.expo-admin-sidebar nav { display: grid; gap: .25rem; }
+.expo-admin-sidebar a { display: flex; align-items: center; gap: .65rem; min-height: 2.8rem; padding: .4rem .65rem; border-radius: .7rem; color: var(--expo-admin-muted); font-size: .88rem; font-weight: 560; transition: background 160ms var(--expo-ease); }
+.expo-admin-sidebar a:hover, .expo-admin-sidebar a[aria-current] { background: var(--background); color: var(--foreground); }
+.expo-admin-sidebar a[aria-current] svg { color: var(--accent-dark); }
+.dark .expo-admin-sidebar a[aria-current] svg { color: var(--accent-light); }
+.expo-admin-user { display: grid; min-width: 0; gap: .17rem; padding: .5rem; }
+.expo-admin-user strong { font-size: .85rem; }
+.expo-admin-user span { font-size: .71rem; color: var(--expo-admin-muted); overflow-wrap: anywhere; }
+.expo-admin-content { min-width: 0; width: min(100%, 104rem); margin: 0 auto; padding: clamp(1.2rem, 4.5vw, 4rem); animation: expo-route-in 240ms var(--expo-ease) both; }
+.expo-admin-content h1:not(:where(.expo-admin-preview h1)) { font-size: clamp(2.05rem, 4vw, 4rem); letter-spacing: -.072em; line-height: 1.03; font-weight: 710; }
+.expo-preview-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; padding-block: .9rem; border-block: 1px solid var(--expo-admin-line); font-size: .87rem; }
+.expo-preview-banner span { color: var(--expo-admin-muted); }
+.expo-admin-content .glass { background: var(--expo-admin-surface); backdrop-filter: none; }
+.expo-admin-content :is(button, a, input, select, textarea):focus-visible, .expo-admin-topbar :is(a, button):focus-visible, .expo-admin-sidebar a:focus-visible,
+.expo-login :is(a, input, button):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.expo-admin-content table { font-size: .875rem; }
+.expo-admin-content :is(th, td) { padding-block: .78rem; }
+.expo-admin-content tbody tr:hover { background: var(--expo-admin-surface); }
+.expo-admin-content :is(form input:not([type=checkbox], [type=radio]), form textarea, form select) { font-size: .88rem; }
+.expo-admin-content .glow-accent { box-shadow: none; }
+.expo-admin-loading { display: grid; min-height: 60vh; place-items: center; color: var(--foreground); }
+
+.expo-admin-dashboard { display: grid; gap: clamp(1.2rem, 3.5vw, 2.55rem); }
+.expo-admin-dashboard-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.expo-admin-dashboard-head p { color: var(--expo-admin-muted); margin-bottom: .52rem; font-size: .86rem; }
+.expo-admin-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; }
+.expo-admin-metrics a { position: relative; min-height: 7.65rem; padding: .87rem; border: 1px solid var(--expo-admin-line); border-radius: .9rem; background: var(--expo-admin-surface); display: flex; flex-direction: column; justify-content: space-between; transition: background 160ms var(--expo-ease); }
+.expo-admin-metrics a:hover { background: var(--secondary); }
+.expo-admin-metrics a > span { color: var(--expo-admin-muted); font-size: .82rem; padding-right: .9rem; }
+.expo-admin-metrics a svg { position: absolute; top: .94rem; right: .65rem; opacity: .6; }
+.expo-admin-metrics a strong { letter-spacing: -.075em; font-size: clamp(1.7rem, 3.5vw, 3.45rem); font-variant-numeric: tabular-nums; line-height: 1; }
+.expo-admin-shortcuts { max-width: 37rem; display: grid; gap: .65rem; }
+.expo-admin-shortcuts h2 { font-size: 1.45rem; font-weight: 650; letter-spacing: -.05em; }
+.expo-admin-shortcuts a { display: flex; align-items: center; gap: .7rem; padding: .75rem 0; min-height: 2.85rem; border-bottom: 1px solid var(--expo-admin-line); font-weight: 550; font-size: .9rem; }
+.expo-admin-shortcuts a svg:last-child { margin-left: auto; }
+.expo-admin-shortcuts a:hover { color: var(--expo-admin-muted); }
+
+.expo-login {
+  display: grid; min-height: 100vh; place-items: center; padding: 4rem 1.15rem 2rem;
+  background: radial-gradient(ellipse at 50% 72%, var(--accent-glow), transparent 64%), var(--background);
+}
+.expo-login-back { position: absolute; top: 1rem; left: clamp(1rem, 4vw, 3.5rem); display: flex; align-items: center; gap: .5rem; color: var(--expo-admin-muted); font-size: .87rem; min-height: 2.75rem; }
+.expo-login-back:hover { color: var(--foreground); }
+.expo-login-panel { width: min(100%, 29rem); padding: clamp(1.3rem, 4vw, 2.7rem); border-radius: 1.6rem; border: 1px solid var(--expo-admin-line); background: var(--background); animation: expo-route-in 260ms var(--expo-ease) both; }
+.expo-login-logo { width: 6.75rem; height: 3rem; object-fit: contain; }
+.dark .expo-login-logo { filter: invert(1); }
+.expo-login h1 { margin: .95rem 0 .3rem; font-size: clamp(2.25rem, 5vw, 3.4rem); line-height: 1; letter-spacing: -.076em; font-weight: 720; }
+.expo-login p { color: var(--expo-admin-muted); font-size: .9rem; }
+.expo-login form { display: grid; gap: 1rem; margin-top: 1.65rem; }
+.expo-login form label, .expo-login-password-field { display: grid; gap: .35rem; font-size: .83rem; font-weight: 590; }
+.expo-login input { display: block; width: 100%; min-width: 0; min-height: 2.9rem; border: 1px solid var(--expo-admin-line); border-radius: .75rem; color: var(--foreground); background: var(--expo-admin-surface); padding: .55rem .8rem; font-size: 1rem; font-weight: 450; }
+.expo-password { position: relative; }
+.expo-password input { padding-right: 3.3rem; }
+.expo-password button { display: grid; place-items: center; min-height: 2.75rem; min-width: 2.75rem; position: absolute; inset: .04rem .12rem auto auto; color: var(--expo-admin-muted); cursor: pointer; border-radius: .6rem; }
+.expo-login form > button:disabled { opacity: .6; cursor: wait; }
+.expo-login p.expo-login-error { color: var(--destructive); }
+
+@media (max-width: 1100px) {
+  .expo-admin-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .expo-admin-grid { grid-template-columns: minmax(0, 1fr); }
+  .expo-admin-sidebar { z-index: 40; min-height: 0; padding: .4rem .65rem; border: 0; border-bottom: 1px solid var(--expo-admin-line); overflow-x: auto; }
+  .expo-admin-sidebar nav { grid-auto-flow: column; grid-auto-columns: max-content; }
+  .expo-admin-sidebar a { min-height: 2.75rem; }
+  .expo-admin-user { display: none; }
+}
+@media (max-width: 450px) {
+  .expo-admin-tools a > span { display: none; }
+  .expo-admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

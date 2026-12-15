@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Trophy } from "lucide-react";
+import { readGraduationSchedule } from "@/lib/maintenance";
+import GraduationCountdown from "./GraduationCountdown";
 import styles from "./announcement.module.css";
 
 export const metadata: Metadata = {
   title: "Best Project sedang ditetapkan | InfiniteExpo",
+  robots: { index: false },
 };
 
-export default function MaintenancePage() {
-  if (process.env.EXHIBITION_MAINTENANCE === "false") redirect("/");
+export default async function MaintenancePage() {
+  await connection();
+  const graduationAt = await readGraduationSchedule().catch(() => null);
 
   return (
     <main lang="id" className={styles.page}>
@@ -24,6 +28,7 @@ export default function MaintenancePage() {
             <span>sedang ditetapkan</span>
           </h1>
           <p>Hasil penilaian akan diumumkan di halaman ini.</p>
+          {graduationAt && <GraduationCountdown key={graduationAt} graduationAt={graduationAt} />}
         </div>
 
         <div className={styles.artwork} aria-hidden="true">
