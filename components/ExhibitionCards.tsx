@@ -46,7 +46,7 @@ export function ProjectCard({ project, returnTo }: { project: Cover; returnTo?: 
     </div>
   );
   return (
-    <article className="expo-card">
+    <article className="expo-card" data-project-frame={project.is_best_product ? "best" : "standard"}>
       <Link href={href} className="expo-card-link" transitionTypes={project.image ? posterNavigation : undefined}>
         {project.image ? <PosterTransition projectId={project.id} origin="gallery">{media}</PosterTransition> : media}
         <div className="expo-card-caption">

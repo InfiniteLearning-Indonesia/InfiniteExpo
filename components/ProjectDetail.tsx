@@ -27,6 +27,7 @@ export default function ProjectDetail({ project, back, backLabel, preview = fals
     return link ? [{ label, href: link.href }] : [];
   });
   const category = categoryLabels[project.category as ProjectCategory] || "Capstone Project";
+  const projectFrame = project.is_best_product ? "best" : "standard";
   const video = showcaseSource(project.showcase_video);
   const image = mediaUrl(project.thumbnail);
   const specifications = [
@@ -36,7 +37,7 @@ export default function ProjectDetail({ project, back, backLabel, preview = fals
   ].filter(({ value }) => value);
 
   return (
-    <article className="expo-container expo-detail">
+    <article className="expo-container expo-detail" data-project-frame={preview ? undefined : projectFrame}>
       {!preview && <div className="expo-reading-progress" aria-hidden="true"><div /></div>}
       <Link href={back} className="expo-text-link expo-back"><ArrowLeft size={17} /> {backLabel}</Link>
       <header className="expo-detail-head">
