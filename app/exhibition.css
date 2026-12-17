@@ -68,6 +68,7 @@
 .expo-stage-vignette { background: linear-gradient(180deg, transparent 73%, rgb(0 0 0 / 28%)); pointer-events: none; }
 .expo-stage-link { inset: .24rem; border-radius: inherit; }
 .expo-stage-link:focus-visible { outline-offset: -.3rem !important; }
+.expo-stage-rotation { position: absolute; z-index: 1; inset-block-start: .65rem; inset-inline-end: .65rem; background: var(--background); }
 .expo-stage-bar { min-height: 4.45rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .25rem clamp(.8rem, 2.2vw, 1.6rem) .6rem; }
 .expo-stage-caption { min-width: 0; display: grid; gap: .18rem; }
 .expo-stage-caption > span { color: var(--expo-muted); font-size: .73rem; }
@@ -96,7 +97,7 @@
 .expo-card-caption p, .expo-card-caption span { font-size: .75rem; color: var(--expo-muted); }
 .expo-card-arrow { flex: none; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border-radius: 50%; border: 1px solid var(--expo-line); transition: transform 200ms var(--expo-ease), background 200ms var(--expo-ease); }
 .expo-card-link:hover .expo-card-arrow { transform: translate(3px,-3px); background: var(--secondary); }
-.expo-media-badge { position: absolute; display: flex; align-items: center; gap: .4rem; left: .65rem; top: .65rem; padding: .35rem .6rem; border-radius: 99px; background: rgb(0 0 0 / 79%); color: #fff; font-size: .7rem; font-weight: 600; }
+.expo-media-badge { position: absolute; display: flex; align-items: center; gap: .4rem; left: .65rem; top: .65rem; padding: .35rem .6rem; border: 1px solid #dba936; border-radius: 99px; background: #111; color: #ffd477; font-size: .7rem; font-weight: 600; }
 
 .expo-about { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(2rem, 8vw, 8rem); align-items: center; padding-block: clamp(3.2rem, 8vw, 8rem); scroll-margin-top: 4rem; }
 .expo-about p:not(.expo-kicker), .expo-page-intro > p:last-child { max-width: 48ch; margin-top: 1rem; line-height: 1.65; color: var(--expo-muted); }

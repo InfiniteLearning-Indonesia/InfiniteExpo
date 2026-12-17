@@ -1,16 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type PointerEvent } from "react";
-import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from "lucide-react";
 import { categoryName, ProjectCover, type Cover } from "./ExhibitionCards";
 import PosterTransition, { posterNavigation } from "./PosterTransition";
 
+const slideDurationMs = 7000;
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const preference = window.matchMedia(reducedMotionQuery);
+  preference.addEventListener("change", onChange);
+  return () => preference.removeEventListener("change", onChange);
+}
+
 export default function ShowcaseHero({ projects, batch }: { projects: Cover[]; batch?: number | null }) {
   const [index, setIndex] = useState(0);
-  const activeIndex = projects.length ? index % projects.length : 0;
+  const [rotationPreference, setRotationPreference] = useState<boolean>();
+  const [isMouseOver, setIsMouseOver] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(reducedMotionQuery).matches,
+    () => false,
+  );
+  const slideCount = projects.length;
+  const canRotate = slideCount > 1;
+  const autoRotate = canRotate && (rotationPreference ?? !reducedMotion);
+  const rotationLabel = autoRotate ? "Jeda rotasi otomatis" : "Mulai rotasi otomatis";
+  const RotationIcon = autoRotate ? Pause : Play;
+  const activeIndex = slideCount ? index % slideCount : 0;
   const project = projects[activeIndex];
-  const change = (step: number) => setIndex((current) => (current + step + projects.length) % projects.length);
+
+  useEffect(() => {
+    if (!autoRotate || isMouseOver) return;
+
+    let timer: number | undefined;
+    function scheduleNextSlide() {
+      window.clearTimeout(timer);
+      if (!document.hidden) {
+        timer = window.setTimeout(() => setIndex((current) => (current + 1) % slideCount), slideDurationMs);
+      }
+    }
+
+    scheduleNextSlide();
+    document.addEventListener("visibilitychange", scheduleNextSlide);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", scheduleNextSlide);
+    };
+  }, [activeIndex, autoRotate, isMouseOver, slideCount]);
+
+  function change(step: number) {
+    setRotationPreference(false);
+    setIndex((current) => (current + step + slideCount) % slideCount);
+  }
+
   const poster = (
     <div className="expo-stage-poster" key={project?.id ?? "empty"}>
       <ProjectCover src={project?.image} title={project ? "Poster " + project.title : ""} sizes="(max-width: 850px) 92vw, 57vw" eager={activeIndex === 0} />
@@ -33,9 +78,33 @@ export default function ShowcaseHero({ projects, batch }: { projects: Cover[]; b
         <Link href="/projects" className="expo-button expo-button-primary expo-press">Jelajahi proyek <ArrowUpRight size={18} /></Link>
         <a href="#pilihan" className="expo-hero-scroll">Lihat karya pilihan <ArrowDownRight size={16} /></a>
       </div>
-      <div className="expo-stage" onPointerMove={followPointer}>
+      <div
+        className="expo-stage"
+        role="group"
+        aria-roledescription="karusel"
+        aria-label="Karya pilihan"
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") setIsMouseOver(true);
+        }}
+        onPointerLeave={() => setIsMouseOver(false)}
+        onPointerMove={followPointer}
+        onFocusCapture={(event) => {
+          if (event.target.matches(":focus-visible")) setRotationPreference(false);
+        }}
+      >
         <div className="expo-stage-rim" aria-hidden="true" />
         <div className="expo-stage-visual">
+          {canRotate && (
+            <button
+              type="button"
+              className="expo-icon-button expo-stage-rotation expo-press"
+              onClick={() => setRotationPreference(!autoRotate)}
+              aria-label={rotationLabel}
+              title={rotationLabel}
+            >
+              <RotationIcon size={17} aria-hidden="true" />
+            </button>
+          )}
           <div className="expo-stage-depth">
             {project?.image ? <PosterTransition key={project.id} projectId={project.id} origin="hero">{poster}</PosterTransition> : poster}
           </div>
@@ -50,14 +119,14 @@ export default function ShowcaseHero({ projects, batch }: { projects: Cover[]; b
         </div>
         {project ? (
           <div className="expo-stage-bar">
-            <div className="expo-stage-caption" aria-live="polite">
+            <div className="expo-stage-caption" aria-live={autoRotate ? "off" : "polite"}>
               <span>{categoryName(project.category)}</span>
               <Link href={"/projects/" + project.id}>{project.title} <ArrowUpRight size={16} /></Link>
             </div>
-            {projects.length > 1 && (
+            {canRotate && (
               <div className="expo-stage-controls">
                 <button type="button" className="expo-icon-button expo-press" onClick={() => change(-1)} aria-label="Karya sebelumnya"><ArrowLeft size={17} /></button>
-                <span>{activeIndex + 1}/{projects.length}</span>
+                <span>{activeIndex + 1}/{slideCount}</span>
                 <button type="button" className="expo-icon-button expo-press" onClick={() => change(1)} aria-label="Karya berikutnya"><ArrowRight size={17} /></button>
               </div>
             )}
